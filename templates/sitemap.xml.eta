@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<% it.pages.forEach((p) => { %>
+  <url>
+    <loc><%= p.url %></loc>
+    <lastmod><%= it.lastmod %></lastmod>
+<% p.images.forEach((src) => { %>
+    <image:image>
+      <image:loc><%= src %></image:loc>
+    </image:image>
+<% }) %>
+  </url>
+<% }) %>
+</urlset>

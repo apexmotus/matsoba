@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= it.page.title %></title>
+<meta name="description" content="<%= it.page.description %>">
+<% if (it.preview) { %>
+<meta name="robots" content="noindex, nofollow">
+<% } else { %>
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<% } %>
+<link rel="canonical" href="<%= it.page.url %>">
+<meta name="theme-color" content="#fbf8f3">
+<% if (it.page.geo) { %>
+<meta name="geo.region" content="ZA-LP">
+<meta name="geo.placename" content="<%= it.branches.map((b) => b.town).join(', ') %>">
+<% } %>
+
+<!-- Open Graph / social sharing -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_ZA">
+<meta property="og:site_name" content="<%= it.site.business_name %>">
+<meta property="og:title" content="<%= it.page.ogTitle %>">
+<meta property="og:description" content="<%= it.page.ogDescription %>">
+<meta property="og:url" content="<%= it.page.url %>">
+<meta property="og:image" content="<%= it.page.ogImage.url %>">
+<% if (it.page.ogImage.width) { %>
+<meta property="og:image:width" content="<%= it.page.ogImage.width %>">
+<meta property="og:image:height" content="<%= it.page.ogImage.height %>">
+<% } %>
+<meta property="og:image:alt" content="<%= it.page.ogImage.alt %>">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<%= it.page.ogTitle %>">
+<meta name="twitter:description" content="<%= it.page.twitterDescription %>">
+<meta name="twitter:image" content="<%= it.page.ogImage.url %>">
+
+<!-- Icons -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/img/brand/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<!-- Fonts & styles -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="/assets/css/style.css?v=<%= it.assetVersion %>">
+<% if (it.page.preload) { %>
+<link rel="preload" as="image" href="<%= it.page.preload %>" fetchpriority="high">
+<% } %>
+
+<script type="application/ld+json">
+<%~ it.page.jsonld %>
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a href="/" class="brand">
+      <img src="/assets/img/brand/matsoba-logo.png" alt="<%= it.site.business_name %>" width="480" height="293">
+    </a>
+    <nav>
+      <ul class="nav-links">
+        <li><a href="<%= it.page.hashBase %>#home">Home</a></li>
+        <li><a href="<%= it.page.hashBase %>#gallery">Gallery</a></li>
+        <li><a href="<%= it.page.hashBase %>#about">About</a></li>
+        <li><a href="/catalog"<%~ it.page.key === 'catalog' ? ' class="active"' : '' %>>Catalog</a></li>
+        <li><a href="<%= it.page.hashBase %>#quote">Get a Quote</a></li>
+      </ul>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-whatsapp" href="<%= it.waLink %>" target="_blank" rel="noopener">WhatsApp Us</a>
+    </div>
+    <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false"><span></span></button>
+  </div>
+</header>
+
+<main>
+<%~ it.body %>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src="/assets/img/brand/matsoba-logo.png" alt="<%= it.site.business_name %>" width="480" height="293">
+        <p><%= it.blocks.footer.about %></p>
+      </div>
+      <div class="footer-col">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="<%= it.page.hashBase %>#gallery">Gallery</a></li>
+          <li><a href="<%= it.page.hashBase %>#about">About Us</a></li>
+          <li><a href="/catalog">Catalog &amp; Prices</a></li>
+          <li><a href="<%= it.page.hashBase %>#quote">Get a Quote</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Get in touch</h4>
+        <ul>
+          <li><a href="<%= it.waLink %>" target="_blank" rel="noopener">WhatsApp: <%= it.phoneLocal %></a></li>
+<% it.branches.forEach((b) => { %>
+          <li><%= b.town %>, <%= b.region %></li>
+<% }) %>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span data-year><%= it.year %></span> <%= it.blocks.footer.copyright_name %>. All rights reserved.</span>
+<% if (it.blocks.footer.tagline) { %>
+      <span><%= it.blocks.footer.tagline %></span>
+<% } %>
+    </div>
+  </div>
+</footer>
+
+<a class="wa-float" href="<%= it.waLink %>" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
+  <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+</a>
+
+<script>window.MATSOBA = <%~ it.clientConfig %>;</script>
+<script src="/assets/js/main.js?v=<%= it.assetVersion %>"></script>
+
+<!-- Vercel Web Analytics (served by Vercel; inactive on localhost) -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

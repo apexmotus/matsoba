@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Colour tokens from the public site's style.css */
+@theme {
+  --color-sage: #7e9356;
+  --color-sage-dark: #637341;
+  --color-sage-light: #a9bb86;
+  --color-rose: #c58b8f;
+  --color-rose-dark: #a86c71;
+  --color-rose-light: #e3c3c6;
+  --color-cream: #fbf8f3;
+  --color-cream-deep: #f3ecdf;
+  --color-ink: #332f29;
+  --color-ink-soft: #5a564e;
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+}
+
+html, body { background: var(--color-cream); color: var(--color-ink); }
+body { -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); }
+input, textarea, select, button { font: inherit; }
+/* iOS zooms into inputs below 16px */
+input, textarea, select { font-size: 16px; }

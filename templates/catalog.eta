@@ -1,0 +1,38 @@
+<% layout('./layout', it) %>
+<% const hero = it.blocks['catalog.hero'];
+   const delay = (i) => (i % 4 ? ' reveal-delay-' + (i % 4) : ''); %>
+  <section class="catalog-page-hero">
+    <div class="container">
+      <span class="eyebrow" style="color:#fff;"><%= hero.eyebrow %></span>
+      <h1><%= hero.title %></h1>
+<% if (hero.intro) { %>
+      <p><%= hero.intro %></p>
+<% } %>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="catalog-grid">
+
+<% it.products.forEach((p, i) => { const m = it.img(p.media_id); %>
+        <div class="catalog-card reveal<%= delay(i) %>" id="<%= p.slug %>">
+          <div class="img-wrap">
+            <img src="<%= m.src %>" alt="<%= m.alt %>" loading="lazy" width="<%= m.width %>" height="<%= m.height %>">
+          </div>
+          <div class="catalog-card-body">
+            <h3><%= p.name %></h3>
+            <div class="price"><%= it.priceLong(p.price_cents) %></div>
+            <p><%= p.description %></p>
+            <button class="btn btn-whatsapp btn-block" data-wa-item="<%= p.name %>" data-wa-price="<%= it.priceNumber(p.price_cents) %>"<% if (p.wa_message) { %> data-wa-message="<%= p.wa_message %>"<% } %>>Order via WhatsApp</button>
+          </div>
+        </div>
+
+<% }) %>
+      </div>
+
+<% if (hero.note_before || hero.note_link) { %>
+      <p class="catalog-note reveal"><%= hero.note_before %><% if (hero.note_link) { %> <a href="/#quote" style="color:var(--rose-dark); font-weight:600;"><%= hero.note_link %></a><% } %> <%= hero.note_after %></p>
+<% } %>
+    </div>
+  </section>

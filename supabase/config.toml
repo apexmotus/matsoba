@@ -1,0 +1,9 @@
+# Minimal Supabase CLI config for this repo (project ref: pwtwmrxwsmsgqnmjvyqe).
+project_id = "matsoba"
+
+[auth]
+enable_signup = false
+
+[functions.publish]
+# The function verifies the caller's JWT itself and checks is_admin().
+verify_jwt = false

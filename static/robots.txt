@@ -1,6 +1,7 @@
 # Matšoba Floral & Gifting — all crawlers welcome, including search and AI assistants.
 User-agent: *
 Allow: /
+Disallow: /admin
 
 # Search engines
 User-agent: Googlebot
@@ -8,6 +9,7 @@ User-agent: Bingbot
 User-agent: DuckDuckBot
 User-agent: Applebot
 Allow: /
+Disallow: /admin
 
 # AI search & assistants (so the shops can be recommended in AI answers)
 User-agent: OAI-SearchBot
@@ -21,5 +23,6 @@ User-agent: Perplexity-User
 User-agent: Google-Extended
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /admin
 
 Sitemap: https://matsobafloral.co.za/sitemap.xml

@@ -1,0 +1,39 @@
+# <%= it.site.business_name %>
+
+> <%= it.blocks.llms.summary %> Orders and quotes are handled on WhatsApp at <%= it.phoneLocal %> (<%= it.phoneIntl %>).
+<% if (it.site.alt_names.length) { -%>
+
+Also written as <%= it.site.alt_names.map((n) => '"' + n + '"').join(' or ') %>.
+<% } -%>
+
+## Branches
+
+<% it.branches.forEach((b) => { -%>
+- <%= b.town %>, <%= b.region %> — <%= it.branchAddress(b) %>. Google Maps: <%= b.map_url %>
+<% }) -%>
+
+## Bouquets and prices (ZAR)
+
+<% it.products.forEach((p) => { -%>
+- <%= p.name %> — R<%= it.priceNumber(p.price_cents) %>. <%= p.description %>
+<% }) -%>
+- Custom arrangements (any stem count, colours or occasion) are quoted on request.
+
+## Occasions
+
+<%= it.blocks.llms.occasions %>
+
+## How to order
+
+1. WhatsApp <%= it.phoneLocal %>: <%= it.waLink %>
+2. Tap "Order via WhatsApp" on a bouquet in the catalog.
+3. Use the quote form on the home page. It opens WhatsApp with the request pre-filled.
+<% if (it.blocks.llms.delivery) { -%>
+
+<%= it.blocks.llms.delivery %>
+<% } -%>
+
+## Pages
+
+- [Home](<%= it.base %>/): about the shops, branch locations, portfolio gallery, FAQ and quote form
+- [Catalog & Prices](<%= it.base %>/catalog): bouquets with prices and WhatsApp ordering

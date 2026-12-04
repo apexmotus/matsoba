@@ -1,0 +1,194 @@
+<% layout('./layout', it) %>
+<% const hero = it.blocks['home.hero'], story = it.blocks['home.story'], gal = it.blocks['home.gallery'],
+         feat = it.blocks['home.features'], teaser = it.blocks['home.catalog_teaser'], faq = it.blocks['home.faq'],
+         quote = it.blocks['home.quote'];
+   const heroImg = it.img(hero.image_media_id), storyImg = it.img(story.image_media_id);
+   const delay = (i) => (i % 4 ? ' reveal-delay-' + (i % 4) : ''); %>
+
+  <section class="hero" id="home">
+    <div class="hero-bg" style="background-image:url('<%= heroImg.src %>');"></div>
+    <div class="hero-content">
+      <span class="eyebrow"><%= hero.eyebrow %></span>
+      <h1><%= hero.title %></h1>
+      <p class="lead"><%= hero.lead %></p>
+      <div class="hero-actions">
+        <a href="#quote" class="btn btn-primary"><%= hero.cta_primary %></a>
+        <a href="/catalog" class="btn btn-outline"><%= hero.cta_secondary %></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="intro" id="about">
+    <div class="container">
+      <div class="intro-grid">
+        <div class="intro-art reveal">
+          <img src="<%= storyImg.src %>" alt="<%= storyImg.alt %>" loading="lazy" width="<%= storyImg.width %>" height="<%= storyImg.height %>">
+        </div>
+        <div class="intro-copy reveal reveal-delay-1">
+          <span class="eyebrow"><%= story.eyebrow %></span>
+          <h2><%= story.title %></h2>
+<% story.paragraphs.forEach((p) => { %>
+          <p><%= p %></p>
+<% }) %>
+          <div class="locations">
+<% it.branches.forEach((b) => { %>
+            <a class="location-card" href="<%= b.map_url %>" target="_blank" rel="noopener" aria-label="Open <%= b.name %> branch in Google Maps">
+              <div class="pin"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></div>
+              <h4><%= b.name %></h4>
+              <span><%= it.branchAddress(b) %></span>
+              <span class="directions">Get directions <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            </a>
+<% }) %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<% if (it.gallery.length) { %>
+  <section class="gallery" id="gallery">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow"><%= gal.eyebrow %></span>
+        <h2><%= gal.title %></h2>
+<% if (gal.intro) { %>
+        <p><%= gal.intro %></p>
+<% } %>
+      </div>
+
+      <div class="carousel reveal" data-carousel aria-label="Portfolio gallery carousel">
+        <div class="carousel-viewport">
+          <div class="carousel-track">
+
+<% it.gallery.forEach((g) => { const m = it.img(g.media_id); %>
+            <div class="carousel-slide"><img src="<%= m.src %>" alt="<%= m.alt %>" loading="lazy" width="<%= m.width %>" height="<%= m.height %>"><% if (g.caption) { %><div class="carousel-caption"><%= g.caption %></div><% } %></div>
+<% }) %>
+
+          </div>
+          <button class="carousel-btn prev" aria-label="Previous photo">&#10094;</button>
+          <button class="carousel-btn next" aria-label="Next photo">&#10095;</button>
+        </div>
+        <div class="carousel-dots"></div>
+        <div class="carousel-thumbs"></div>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<% if (it.features.length) { %>
+  <section class="why">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow"><%= feat.eyebrow %></span>
+        <h2><%= feat.title %></h2>
+      </div>
+      <div class="why-grid">
+<% it.features.forEach((f, i) => { %>
+        <div class="why-card reveal<%= delay(i) %>">
+          <div class="icon"><i class="<%= f.icon %>" aria-hidden="true"></i></div>
+          <h3><%= f.title %></h3>
+          <p><%= f.body %></p>
+        </div>
+<% }) %>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<% if (it.featured.length) { %>
+  <section class="catalog-teaser">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow"><%= teaser.eyebrow %></span>
+        <h2><%= teaser.title %></h2>
+<% if (teaser.intro) { %>
+        <p><%= teaser.intro %></p>
+<% } %>
+      </div>
+      <div class="teaser-grid">
+<% it.featured.forEach((p, i) => { const m = it.img(p.media_id); %>
+        <div class="teaser-card reveal<%= delay(i) %>">
+          <div class="img-wrap"><img src="<%= m.src %>" alt="<%= m.alt %>" loading="lazy" width="<%= m.width %>" height="<%= m.height %>"></div>
+          <div class="teaser-body">
+            <h3><%= p.name %></h3>
+            <div class="teaser-price"><%= it.priceShort(p.price_cents) %></div>
+            <p><%= p.teaser_text || p.description %></p>
+          </div>
+        </div>
+<% }) %>
+      </div>
+      <div class="teaser-cta reveal">
+        <a href="/catalog" class="btn btn-sage"><%= teaser.cta_label %></a>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<% if (it.faqs.length) { %>
+  <section class="faq" id="faq">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow"><%= faq.eyebrow %></span>
+        <h2><%= faq.title %></h2>
+      </div>
+      <div class="faq-list reveal">
+<% it.faqs.forEach((q) => { %>
+        <details class="faq-item">
+          <summary><%= q.question %></summary>
+          <p><%= q.answer %></p>
+        </details>
+<% }) %>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+  <section class="quote" id="quote">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow"><%= quote.eyebrow %></span>
+        <h2><%= quote.title %></h2>
+<% if (quote.intro) { %>
+        <p><%= quote.intro %></p>
+<% } %>
+      </div>
+
+      <form class="quote-form reveal" id="quote-form">
+        <div class="form-field">
+          <label for="q-bouquet">Bouquet style</label>
+          <select id="q-bouquet" required>
+<% it.quoteOptions.forEach((o) => { %>
+            <option value="<%= o.value %>"><%= o.label %></option>
+<% }) %>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="q-stems">Number of stems</label>
+          <input type="number" id="q-stems" min="6" step="1" placeholder="e.g. 20">
+        </div>
+        <div class="form-field">
+          <label for="q-branch">Preferred branch</label>
+          <select id="q-branch" required>
+<% it.branches.forEach((b) => { %>
+            <option value="<%= b.slug %>"><%= b.name %></option>
+<% }) %>
+            <option value="unsure">Not sure</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="q-name">Your name</label>
+          <input type="text" id="q-name" placeholder="Optional">
+        </div>
+        <div class="form-field full">
+          <label for="q-notes">Anything else?</label>
+          <textarea id="q-notes" placeholder="Colours, occasion, delivery date..."></textarea>
+        </div>
+        <div class="form-field full">
+          <button type="submit" class="btn btn-whatsapp btn-block"><%= quote.submit_label %></button>
+<% if (quote.note) { %>
+          <p class="form-note"><%= quote.note %></p>
+<% } %>
+        </div>
+      </form>
+    </div>
+  </section>

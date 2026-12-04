@@ -1,2 +1,11 @@
 .DS_Store
 Screenshot*.png
+catalog/*.jpg
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+admin/.env
+.vercel
+supabase/.temp/
