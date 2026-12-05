@@ -6,6 +6,7 @@
 //
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (secret key), CONTENT_CHANNEL=production|preview.
 // When CONTENT_CHANNEL is unset it follows VERCEL_ENV (production → production, otherwise preview).
+// SITE_NOINDEX=1 marks the build noindex without changing the content (DEV/UAT builds).
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -104,7 +105,7 @@ const img = (id) => {
   return { src: `/media/${mediaFile(id)}`, width: m.width, height: m.height, alt: m.alt };
 };
 const abs = (p) => BASE + p;
-const preview = channel === 'preview';
+const preview = channel === 'preview' || process.env.SITE_NOINDEX === '1';
 const lastmod = publishedAt.toISOString().slice(0, 10);
 const waLink = `https://wa.me/${s.settings.whatsapp_number}`;
 const ogImage = s.settings.og_media_id

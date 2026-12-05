@@ -1,0 +1,84 @@
+# Content publishes from the dashboard (Supabase `publish` edge function → repository_dispatch).
+# Rebuilds the code currently in production (the `prod` tag moved by deploy.yml) with the latest
+# published snapshot for the channel. No approval: the owner publishes on their own.
+name: Publish content
+
+on:
+  repository_dispatch:
+    types: [publish-production, publish-preview]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Content channel
+        type: choice
+        options: [production, preview]
+        default: production
+
+permissions:
+  contents: read
+
+env:
+  CHANNEL: ${{ github.event_name == 'repository_dispatch' && (github.event.action == 'publish-preview' && 'preview' || 'production') || inputs.channel }}
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_SCOPE: apex-motus
+  PREVIEW_ALIAS: matsoba-floral-preview.vercel.app
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+  VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+  VITE_PREVIEW_URL: ${{ vars.VITE_PREVIEW_URL }}
+
+jobs:
+  preview:
+    if: ${{ github.event.action == 'publish-preview' || inputs.channel == 'preview' }}
+    runs-on: ubuntu-latest
+    # Every build reads the newest preview snapshot, so an older run in progress is redundant.
+    concurrency:
+      group: content-preview
+      cancel-in-progress: true
+    environment:
+      name: content-preview
+      url: https://${{ env.PREVIEW_ALIAS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm i -g vercel@latest
+      - run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          CONTENT_CHANNEL: preview
+      - name: Deploy and alias
+        run: |
+          url=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }})
+          vercel alias set "$url" "$PREVIEW_ALIAS" --scope="$VERCEL_SCOPE" --token=${{ secrets.VERCEL_TOKEN }}
+          echo "Content preview: https://$PREVIEW_ALIAS ($url)" >> "$GITHUB_STEP_SUMMARY"
+
+  production:
+    if: ${{ github.event.action == 'publish-production' || inputs.channel == 'production' }}
+    runs-on: ubuntu-latest
+    # Shared with deploy.yml's deploy-prod: a publish never runs alongside a code release, and it
+    # checks out `prod` only after any release in progress has finished moving the tag.
+    concurrency:
+      group: production-site
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm i -g vercel@latest
+      - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          CONTENT_CHANNEL: production
+      - name: Deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          echo "Published content to https://matsobafloral.co.za ($url)" >> "$GITHUB_STEP_SUMMARY"
