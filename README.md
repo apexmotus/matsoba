@@ -4,7 +4,7 @@ Website for **Matšoba Floral & Gifting**, a florist with three branches in Limp
 
 Live site: https://matsobafloral.co.za · Dashboard: https://matsobafloral.co.za/admin
 
-The public site is static HTML, CSS and JavaScript, generated at build time. Its text, photos, prices and business details are edited in a **dashboard** (`/admin`), stored in **Supabase**, and published to the site by triggering a **Vercel** rebuild. Customers still order and request quotes through WhatsApp. The public site makes no calls to Supabase, so it keeps working if Supabase is down.
+The public site is static HTML, CSS and JavaScript, generated at build time. Its text, photos, prices and business details are edited in a **dashboard** (`/admin`), stored in **Supabase**, and published to the site by a **GitHub Actions** build deployed to **Vercel**. Customers still order and request quotes through WhatsApp. The public site makes no calls to Supabase, so it keeps working if Supabase is down.
 
 The full design is in [`docs/admin-dashboard-spec.md`](docs/admin-dashboard-spec.md).
 
@@ -17,10 +17,11 @@ Dashboard (React, /admin) ──save──► Supabase draft tables + Storage "m
                                  1. builds a snapshot of all content (build_snapshot())
                                  2. checks it (alt text, prices, WhatsApp number…)
                                  3. stores it in `publications`
-                                 4. calls the Vercel deploy hook for that channel
+                                 4. dispatches the "Publish content" GitHub workflow
                                         │
                                         ▼
-                     Vercel build: scripts/build-site.mjs
+                     GitHub Actions (code at the `prod` tag) → vercel build:
+                       scripts/build-site.mjs
                        latest snapshot for the channel → templates/*.eta
                        → dist/index.html, dist/catalog/index.html, JSON-LD,
                          sitemap.xml, llms.txt, dist/media/<id>.webp
@@ -28,7 +29,8 @@ Dashboard (React, /admin) ──save──► Supabase draft tables + Storage "m
 ```
 
 - **Saving** in the dashboard only changes drafts. The live site changes only when you press **Publish**.
-- **Preview** builds the `content-preview` branch from the current drafts. That build is marked `noindex`.
+- **Preview** builds the current drafts to https://matsoba-floral-preview.vercel.app. That build is marked `noindex`.
+- Code changes are released separately, through DEV → UAT → PROD with approvals. See [`docs/DEPLOY.md`](docs/DEPLOY.md).
 - **History** lists every version that was published. **Restore** republishes an old version. **Load into drafts** copies an old version into the dashboard so you can edit it.
 
 ## Editing the site (owner)
@@ -72,6 +74,8 @@ scripts/
   seed-from-html.mjs  One-off import of legacy/ into Supabase
   compare-legacy.mjs  Compares dist/ with the hand-written pages in legacy/
   create-owner.mjs    Invites the dashboard owner
+  smoke.mjs           Read-only Playwright checks of a deployed site (npm run smoke -- <url>)
+.github/workflows/    ci.yml (PRs), deploy.yml (code releases), publish-content.yml (dashboard publishes)
 shared/schema.mjs     Content schemas (zod) + price/phone helpers, shared by admin and build
 supabase/
   migrations/         Database schema, RLS, RPCs, storage bucket
@@ -101,20 +105,10 @@ npm run dev:admin             # dashboard at http://localhost:5174/admin (uses a
 
 Supabase project: **matsoba** (`pwtwmrxwsmsgqnmjvyqe`, eu-west-1). The migrations in `supabase/migrations/` have already been applied, and the `publish` function is deployed.
 
-1. **Supabase Auth:** in Authentication → Sign In / Providers, turn off **Allow new users to sign up**. In Authentication → URL Configuration, set the Site URL to `https://matsobafloral.co.za/admin` and add `https://matsobafloral.co.za/admin/**` and `http://localhost:5174/admin/**` to the redirect URLs.
+1. **Supabase Auth:** in Authentication → Sign In / Providers, turn off **Allow new users to sign up**. In Authentication → URL Configuration, set the Site URL to `https://matsobafloral.co.za/admin` and add `https://matsobafloral.co.za/admin/**`, `https://matsoba-floral-*.vercel.app/admin/**` and `http://localhost:5174/admin/**` to the redirect URLs.
 2. **Import the current site:** `npm run seed`. This uploads the gallery, catalog and hero photos, fills every table, and creates the first production and preview publications. Then run `npm run build:site && npm run check:legacy` to compare the generated pages with `legacy/`.
 3. **Owner account:** `npm run create-owner -- owner@example.com`. The owner gets an email to set a password.
-4. **Vercel environment variables:**
-   - All environments: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (secret), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable key), `VITE_PREVIEW_URL`.
-   - Production: `CONTENT_CHANNEL=production`. Preview: `CONTENT_CHANNEL=preview`. If unset, it follows `VERCEL_ENV`.
-5. **Preview branch:** create a `content-preview` branch from `main` and keep it equal to `main` (`git push origin main:content-preview` after merging). Its stable URL is `VITE_PREVIEW_URL`.
-6. **Deploy hooks:** in Vercel → Project → Settings → Git → Deploy Hooks, create one for `main` and one for `content-preview`. Then store them as edge function secrets:
-   ```bash
-   supabase secrets set --project-ref pwtwmrxwsmsgqnmjvyqe \
-     VERCEL_HOOK_PRODUCTION=https://api.vercel.com/v1/integrations/deploy/… \
-     VERCEL_HOOK_PREVIEW=https://api.vercel.com/v1/integrations/deploy/…
-   ```
-7. Deploy `main`. Pushes to `main` also rebuild the site, which is harmless: every build reads the latest published snapshot.
+4. **Deployments:** GitHub secrets and variables, approval environments, Vercel project settings and the `publish` function's secrets are described in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 Redeploy the edge function after changing it, or after changing `publish-rules.js`: `supabase functions deploy publish --project-ref pwtwmrxwsmsgqnmjvyqe`.
 
@@ -138,7 +132,7 @@ Things outside the code that help ranking:
 
 ## Deployment notes
 
-Hosted on Vercel. The source is at [apexmotus/matsoba](https://github.com/apexmotus/matsoba), and `main` is production. `vercel.json` sets the build (`npm run build` → `dist/`), clean URLs, the `/admin` SPA rewrite, and a one-year immutable cache on `/assets`, `/media` and `/admin/assets`.
+Hosted on Vercel (project `matsoba-floral`), deployed only by GitHub Actions; see [`docs/DEPLOY.md`](docs/DEPLOY.md). The source is at [apexmotus/matsoba](https://github.com/apexmotus/matsoba). `vercel.json` sets the build (`npm run build` → `dist/`), clean URLs, the `/admin` SPA rewrite, and a one-year immutable cache on `/assets`, `/media` and `/admin/assets`.
 
 - Photos are served from `/media/<id>.webp`. A replaced photo gets a new id, so the cache is never stale.
 - CSS and JS get a `?v=<hash>` cache-buster from the build. You can edit `style.css` and `main.js` in place.

@@ -1,0 +1,139 @@
+# Code releases: push to main → DEV (auto) → smoke → UAT (approval) → PROD (approval).
+# Content publishes from the dashboard use publish-content.yml instead and need no approval.
+# See docs/DEPLOY.md.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push must not re-alias DEV/UAT under a release that is waiting for approval.
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_SCOPE: apex-motus
+  DEV_ALIAS: matsoba-floral-dev.vercel.app
+  UAT_ALIAS: matsoba-floral-uat.vercel.app
+  # Build-time env for both the site (scripts/build-site.mjs) and the dashboard (Vite).
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+  VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+  VITE_PREVIEW_URL: ${{ vars.VITE_PREVIEW_URL }}
+  # DEV/UAT/PROD all show the published production content.
+  CONTENT_CHANNEL: production
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      url: https://${{ env.DEV_ALIAS }}
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Check deploy secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          missing=""
+          for v in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then echo "::error::Missing repo secrets/variables:$missing (see docs/DEPLOY.md)"; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm i -g vercel@latest
+      - run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Build (noindex)
+        run: vercel build --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          SITE_NOINDEX: '1'
+      - name: Deploy and alias
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          vercel alias set "$url" "$DEV_ALIAS" --scope="$VERCEL_SCOPE" --token=${{ secrets.VERCEL_TOKEN }}
+          echo "DEV: https://$DEV_ALIAS ($url)" >> "$GITHUB_STEP_SUMMARY"
+
+  smoke-dev:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke -- https://${{ env.DEV_ALIAS }}
+
+  # UAT is the exact DEV artifact under a second alias, not a rebuild.
+  deploy-uat:
+    needs: [deploy-dev, smoke-dev]
+    runs-on: ubuntu-latest
+    environment:
+      name: uat
+      url: https://${{ env.UAT_ALIAS }}
+    steps:
+      - run: npm i -g vercel@latest
+      - run: |
+          vercel alias set "${{ needs.deploy-dev.outputs.url }}" "$UAT_ALIAS" --scope="$VERCEL_SCOPE" --token=${{ secrets.VERCEL_TOKEN }}
+          echo "UAT: https://$UAT_ALIAS (${{ needs.deploy-dev.outputs.url }})" >> "$GITHUB_STEP_SUMMARY"
+
+  # The approval gate is its own job so the production lock below is only held while deploying,
+  # not for the hours a release can wait for approval.
+  approve-prod:
+    needs: deploy-uat
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://matsobafloral.co.za
+    steps:
+      - run: echo "Approved ${{ github.sha }} for production"
+
+  deploy-prod:
+    needs: approve-prod
+    runs-on: ubuntu-latest
+    # Shared with publish-content.yml so a content publish never deploys over a code release.
+    concurrency:
+      group: production-site
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm i -g vercel@latest
+      - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Build
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Refuse a noindex production build
+        run: |
+          if grep -q 'content="noindex' .vercel/output/static/index.html; then
+            echo "::error::Production build is marked noindex"; exit 1
+          fi
+      - name: Deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          echo "PROD: https://matsobafloral.co.za ($url)" >> "$GITHUB_STEP_SUMMARY"
+      # Content publishes rebuild this exact commit (publish-content.yml), so unapproved code on
+      # main never reaches production through the dashboard.
+      - name: Move the prod tag
+        run: |
+          git tag -f prod "$GITHUB_SHA"
+          git push -f origin refs/tags/prod

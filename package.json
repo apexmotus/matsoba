@@ -16,7 +16,8 @@
     "seed": "node scripts/seed-from-html.mjs",
     "create-owner": "node scripts/create-owner.mjs",
     "check:legacy": "node scripts/compare-legacy.mjs",
-    "serve": "npx --yes serve@14.2.4 dist -l 8080"
+    "serve": "npx --yes serve@14.2.4 dist -l 8080",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "image-size": "^2.3.0",
-    "node-html-parser": "^9.0.10"
+    "node-html-parser": "^9.0.10",
+    "playwright": "^1.65.2"
   }
 }

@@ -1,7 +1,9 @@
 // Publish edge function (spec §8).
 // POST { channel: 'preview' | 'production', note?: string, restore_from?: number }
 //
-// Secrets: VERCEL_HOOK_PRODUCTION, VERCEL_HOOK_PREVIEW (Vercel deploy hook URLs).
+// Secrets: GITHUB_DISPATCH_TOKEN (fine-grained token, Contents: read & write on the repo),
+//          GITHUB_REPO (optional, defaults to apexmotus/matsoba).
+// The build runs in GitHub Actions (.github/workflows/publish-content.yml).
 // SUPABASE_URL / SUPABASE_ANON_KEY are provided by the platform.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { checkSnapshot } from '../_shared/publish-rules.js';
@@ -71,19 +73,29 @@ Deno.serve(async (req) => {
     .single();
   if (insertError) return json(500, { error: `Could not save the version: ${insertError.message}` });
 
-  // 5. Trigger the Vercel build for this channel.
-  const hook = Deno.env.get(channel === 'production' ? 'VERCEL_HOOK_PRODUCTION' : 'VERCEL_HOOK_PREVIEW');
+  // 5. Trigger the GitHub Actions build for this channel.
+  const ghToken = Deno.env.get('GITHUB_DISPATCH_TOKEN');
+  const repo = Deno.env.get('GITHUB_REPO') ?? 'apexmotus/matsoba';
   let status: 'triggered' | 'failed' = 'failed';
   let hookError: string | null = null;
-  if (!hook) {
-    hookError = `Deploy hook for ${channel} is not configured.`;
+  if (!ghToken) {
+    hookError = 'Publishing is not configured (GITHUB_DISPATCH_TOKEN is missing).';
   } else {
     try {
-      const res = await fetch(hook, { method: 'POST' });
+      const res = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${ghToken}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'matsoba-publish',
+        },
+        body: JSON.stringify({ event_type: `publish-${channel}`, client_payload: { publication_id: pub.id } }),
+      });
       if (res.ok) status = 'triggered';
-      else hookError = `Vercel responded ${res.status}`;
+      else hookError = `GitHub responded ${res.status}`;
     } catch (e) {
-      hookError = `Could not reach Vercel: ${(e as Error).message}`;
+      hookError = `Could not reach GitHub: ${(e as Error).message}`;
     }
   }
   await supabase.from('publications').update({ status }).eq('id', pub.id);
