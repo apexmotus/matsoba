@@ -95,7 +95,7 @@ export const branchSchema = z.object({
   extra_areas: z.array(text(80)).default([]),
 });
 
-export const productSchema = z.object({
+const productFields = z.object({
   id: z.string().uuid().optional(),
   slug,
   name: text(80),
@@ -106,6 +106,13 @@ export const productSchema = z.object({
   wa_message: optionalText(400),
   is_active: z.boolean(),
   is_featured: z.boolean(),
+});
+
+/** A hidden bouquet can be saved unfinished; one shown on the website needs a price and a photo. */
+export const productSchema = productFields.superRefine((p, ctx) => {
+  if (!p.is_active) return;
+  if (p.price_cents == null) ctx.addIssue({ code: 'custom', path: ['price_cents'], message: 'Set a price, or turn off “Show on the website”' });
+  if (!p.media_id) ctx.addIssue({ code: 'custom', path: ['media_id'], message: 'Choose a photo, or turn off “Show on the website”' });
 });
 
 export const quoteOptionSchema = z.object({ id: z.string().uuid().optional(), label: text(60), value: slug });
@@ -127,7 +134,7 @@ export const snapshotSchema = z.object({
   features: z.array(featureSchema),
   faqs: z.array(faqSchema),
   branches: z.array(branchSchema).min(1),
-  products: z.array(productSchema.extend({ price_cents: z.number().int().min(0), media_id: mediaId })),
+  products: z.array(productFields.extend({ price_cents: z.number().int().min(0), media_id: mediaId })),
   quoteOptions: z.array(quoteOptionSchema).min(1),
   media: z.record(z.string().uuid(), mediaRef),
 });
