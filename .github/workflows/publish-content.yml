@@ -21,7 +21,6 @@ env:
   CHANNEL: ${{ github.event_name == 'repository_dispatch' && (github.event.action == 'publish-preview' && 'preview' || 'production') || inputs.channel }}
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-  VERCEL_SCOPE: apex-motus
   PREVIEW_ALIAS: matsoba-floral-preview.vercel.app
   SUPABASE_URL: ${{ vars.SUPABASE_URL }}
   SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -55,7 +54,7 @@ jobs:
       - name: Deploy and alias
         run: |
           url=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }})
-          vercel alias set "$url" "$PREVIEW_ALIAS" --scope="$VERCEL_SCOPE" --token=${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TOKEN=${{ secrets.VERCEL_TOKEN }} node scripts/vercel-alias.mjs "$url" "$PREVIEW_ALIAS"
           echo "Content preview: https://$PREVIEW_ALIAS ($url)" >> "$GITHUB_STEP_SUMMARY"
 
   production:
