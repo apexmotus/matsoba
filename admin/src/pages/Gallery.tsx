@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ImagePickerModal } from '../components/ImagePicker';
+import { AltInput } from '../components/MediaUploader';
 import { SortableList } from '../components/SortableList';
 import { useToast } from '../components/Toast';
 import { Badge, Button, ErrorBox, IconButton, Input, Loading, PageHeader } from '../components/ui';
@@ -66,7 +67,8 @@ export default function GalleryPage() {
                   onClick={() => del.mutate(r.id, { onSuccess: () => toast('Removed from gallery'), onError: (e) => toast(e.message, 'error') })}
                 />
               </div>
-              <div className="px-2 pb-2">
+              <div className="flex flex-col gap-2 px-2 pb-2">
+                {m && !m.alt.trim() && <AltInput id={m.id} value={m.alt} />}
                 <CaptionInput row={r} onSave={(caption) => save.mutate({ id: r.id, caption }, { onError: (e) => toast(e.message, 'error') })} />
               </div>
             </div>

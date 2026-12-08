@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMediaById, useMediaLibrary } from '../lib/media';
-import { MediaUploader } from './MediaUploader';
+import { DescriptionList, MediaUploader, useRequiredDescriptions } from './MediaUploader';
 import { Badge, Button, Loading, Modal, cx } from './ui';
 
 /** Library/upload modal. Returns the chosen media id(s). */
@@ -10,6 +10,9 @@ export function ImagePickerModal({ open, onClose, onPick, multiple, large, title
   const [tab, setTab] = useState<'library' | 'upload'>('library');
   const [selected, setSelected] = useState<string[]>([]);
   const lib = useMediaLibrary();
+  // Photos without a description can be chosen, but have to be described before they're used.
+  const undescribed = (lib.data ?? []).filter((m) => selected.includes(m.id) && !m.alt.trim());
+  const descriptions = useRequiredDescriptions(undescribed);
 
   const toggle = (id: string) =>
     setSelected((s) => (multiple ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : [id]));
@@ -28,7 +31,11 @@ export function ImagePickerModal({ open, onClose, onPick, multiple, large, title
       footer={tab === 'library' ? (
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button disabled={!selected.length} onClick={() => finish(selected)}>
+          <Button
+            disabled={!selected.length || descriptions.missing > 0}
+            busy={descriptions.saving}
+            onClick={async () => { if (await descriptions.saveAll()) finish(selected); }}
+          >
             {multiple && selected.length > 1 ? `Add ${selected.length} photos` : 'Use photo'}
           </Button>
         </>
@@ -71,6 +78,14 @@ export function ImagePickerModal({ open, onClose, onPick, multiple, large, title
           })}
           {!lib.data?.length && <li className="col-span-full py-8 text-center text-sm text-ink-soft">The library is empty. Upload a photo first.</li>}
         </ul>
+      )}
+
+      {tab === 'library' && undescribed.length > 0 && (
+        <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-rose-light">
+          <h3 className="font-semibold">Describe {undescribed.length > 1 ? 'these photos' : 'this photo'} to use {undescribed.length > 1 ? 'them' : 'it'}</h3>
+          <p className="mb-3 text-xs text-ink-soft">Required. A short description helps Google and people using screen readers.</p>
+          <DescriptionList items={undescribed} descriptions={descriptions} />
+        </div>
       )}
     </Modal>
   );
